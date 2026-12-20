@@ -13,8 +13,9 @@
 use std::collections::VecDeque;
 
 pub const SAMPLE_RATE: u32 = 48_000;
-const CPU_CLOCK: u32 = 16_777_216;
-const CYCLES_PER_SAMPLE_FP: u64 = ((CPU_CLOCK as u64) << 16) / (SAMPLE_RATE as u64);
+// Exact 60.0000 Hz frame-lock pacing: 280,896 cycles/frame / 800 samples/frame = 351.12 cycles/sample
+// Eliminates the 59.7275 Hz vs 60.000 Hz VSync beat judder on Android 60Hz/120Hz displays!
+const CYCLES_PER_SAMPLE_FP: u64 = (280_896u64 << 16) / 800;
 
 pub const AUDIO_MODE_GBA_ORIGINAL: u8      = 0;
 pub const AUDIO_MODE_STUDIO_CRISP: u8      = 1;

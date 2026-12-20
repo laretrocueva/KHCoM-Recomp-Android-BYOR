@@ -43,6 +43,7 @@ public final class DualScreenPresentation extends Presentation {
         boolean onDualAddRawCheat(String code);
         void onDualClearRawCheats();
         void onDualOpenLauncher();
+        void onDualToggleSmoothMotion();
         void onDualToggleTopControls();
 
         String getDualShaderName();
@@ -54,6 +55,7 @@ public final class DualScreenPresentation extends Presentation {
         int getDualFF();
         int getDualCheatFlags();
         int getDualRawCheatCount();
+        boolean isDualSmoothMotionEnabled();
         boolean isTopControlsVisible();
         String getDualRomLabel();
     }
@@ -409,6 +411,10 @@ public final class DualScreenPresentation extends Presentation {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         vlp2.bottomMargin = ModernUI.dp(ctx, 8);
         contentArea.addView(vRow2, vlp2);
+        contentArea.addView(ModernUI.makeSettingRow(ctx, "Fluidez Ultra (60Hz Lock)", cb.isDualSmoothMotionEnabled() ? "ON (Suavizado)" : "OFF (Nativa)", v -> {
+            cb.onDualToggleSmoothMotion();
+            rebuildUI();
+        }));
         contentArea.addView(ModernUI.makeSettingRow(ctx, "Botones táctiles arriba", cb.isTopControlsVisible() ? "VISIBLES" : "OCULTOS (LIMPIO)", v -> {
             cb.onDualToggleTopControls();
             rebuildUI();

@@ -63,6 +63,7 @@ public final class MainActivity extends Activity
     private int shaderMode = GameGLView.SHADER_FHD_2DHD;
     private int colorMode  = NativeCore.COLOR_KH_VIBRANT;
     private int audioMode  = NativeCore.AUDIO_ORCHESTRAL_HD;
+    private boolean smoothMotion = true;
     private boolean voiceDubEs = true;
     private int cheatFlags = 0;
     private boolean showTelemetry = true;
@@ -85,6 +86,7 @@ public final class MainActivity extends Activity
         shaderMode    = sp.getInt("shader", GameGLView.SHADER_FHD_2DHD) % GameGLView.SHADER_COUNT;
         colorMode     = sp.getInt("colorMode", NativeCore.COLOR_KH_VIBRANT);
         audioMode     = sp.getInt("audioMode", NativeCore.AUDIO_ORCHESTRAL_HD);
+        smoothMotion  = sp.getBoolean("smoothMotion", true);
         voiceDubEs    = sp.getBoolean("voiceDubEs", true);
         cheatFlags    = sp.getInt("cheatFlags", 0);
         showTelemetry = sp.getBoolean("telemetry", true);
@@ -96,6 +98,7 @@ public final class MainActivity extends Activity
         glView = new GameGLView(this);
         glView.setAspectMode(aspectMode);
         glView.setShaderMode(shaderMode);
+        glView.setSmoothMotion(smoothMotion);
         rootLayout.addView(glView, matchParent());
 
         overlay = new ControlsOverlayView(this, this);
@@ -640,6 +643,12 @@ public final class MainActivity extends Activity
             savePrefs();
             showInGameMenu();
         }));
+        body.addView(ModernUI.makeSettingRow(this, "Fluidez Ultra (60Hz Lock)", smoothMotion ? "ON (Suavizado)" : "OFF (Nativa)", v -> {
+            smoothMotion = !smoothMotion;
+            glView.setSmoothMotion(smoothMotion);
+            savePrefs();
+            showInGameMenu();
+        }));
         body.addView(ModernUI.makeSettingRow(this, "Opacidad Controles", Math.round(overlay.getOpacity() * 100f / 255f) + "%", v -> {
             int nextOp = overlay.getOpacity() + 45;
             if (nextOp > 220) nextOp = 75;
@@ -935,6 +944,7 @@ public final class MainActivity extends Activity
             .putInt("shader", shaderMode)
             .putInt("colorMode", colorMode)
             .putInt("audioMode", audioMode)
+            .putBoolean("smoothMotion", smoothMotion)
             .putBoolean("voiceDubEs", voiceDubEs)
             .putInt("cheatFlags", cheatFlags)
             .putBoolean("telemetry", showTelemetry)
@@ -1059,6 +1069,12 @@ public final class MainActivity extends Activity
         synchronized (coreLock) { NativeCore.nativeClearRawCheats(); }
     }
     @Override public void onDualOpenLauncher() { runOnUiThread(this::showModernLauncher); }
+    @Override public void onDualToggleSmoothMotion() {
+        smoothMotion = !smoothMotion;
+        glView.setSmoothMotion(smoothMotion);
+        savePrefs();
+    }
+    @Override public boolean isDualSmoothMotionEnabled() { return smoothMotion; }
     @Override public void onDualToggleTopControls() {
         forceTopControlsInDual = !forceTopControlsInDual;
         overlay.setDualScreenCleanMode(!forceTopControlsInDual);

@@ -30,17 +30,25 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
     private static final int MAX_H = 160;
 
     private final Object frameLock = new Object();
-    private final IntBuffer pixelBuf = ByteBuffer.allocateDirect(MAX_W * MAX_H * 4)
-        .order(ByteOrder.nativeOrder()).asIntBuffer();
+    private final IntBuffer[] pixelBufs = new IntBuffer[] {
+        ByteBuffer.allocateDirect(MAX_W * MAX_H * 4).order(ByteOrder.nativeOrder()).asIntBuffer(),
+        ByteBuffer.allocateDirect(MAX_W * MAX_H * 4).order(ByteOrder.nativeOrder()).asIntBuffer()
+    };
+    private int writeIdx = 0;
+    private int readIdx = 1;
     private int frameW = 240;
     private int frameH = 160;
+    private int texAllocW = 0;
+    private int texAllocH = 0;
     private boolean frameDirty = false;
 
     private volatile int shaderMode = SHADER_FHD_2DHD;
     private volatile int aspectMode = ASPECT_WIDESCREEN;
+    private volatile boolean smoothMotion = true;
 
     private int program = 0;
-    private int texId = 0;
+    private int texCurId = 0;
+    private int texPrevId = 0;
     private int viewW = 1, viewH = 1;
     private FloatBuffer quadBuf;
 
@@ -56,8 +64,10 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
     private static final String FRAG_SHADER =
         "precision highp float;\n" +
         "uniform sampler2D uTex;\n" +
+        "uniform sampler2D uPrevTex;\n" +
         "uniform vec2 uTexSize;\n" +
         "uniform int uShader;\n" +
+        "uniform int uSmoothMotion;\n" +
         "varying vec2 vUv;\n" +
         "\n" +
         "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n" +
@@ -202,6 +212,13 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
         "    // Smooth bilinear\n" +
         "    col = texture2D(uTex, vUv).rgb;\n" +
         "  }\n" +
+        "  if (uSmoothMotion == 1) {\n" +
+        "    // Subtle motion-adaptive micro-blend for silky 60Hz fluidity on 30fps animations/FMVs\n" +
+        "    vec3 prev = texture2D(uPrevTex, vUv).rgb;\n" +
+        "    float diff = colDist(col, prev);\n" +
+        "    float blend = smoothstep(0.02, 0.25, diff) * (1.0 - smoothstep(0.45, 0.85, diff)) * 0.16;\n" +
+        "    col = mix(col, prev, blend);\n" +
+        "  }\n" +
         "  gl_FragColor = vec4(col, 1.0);\n" +
         "}\n";
 
@@ -232,13 +249,23 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
         requestRender();
     }
 
+    public void setSmoothMotion(boolean enabled) {
+        this.smoothMotion = enabled;
+        requestRender();
+    }
+
     public void submitFrame(int[] pixels, int w, int h) {
+        // Copy into back buffer OUTSIDE lock (zero stall with GL render thread!)
+        IntBuffer dst = pixelBufs[writeIdx];
+        dst.position(0);
+        dst.put(pixels, 0, w * h);
+        dst.position(0);
         synchronized (frameLock) {
+            int tmp = readIdx;
+            readIdx = writeIdx;
+            writeIdx = tmp;
             frameW = w;
             frameH = h;
-            pixelBuf.position(0);
-            pixelBuf.put(pixels, 0, w * h);
-            pixelBuf.position(0);
             frameDirty = true;
         }
         requestRender();
@@ -253,14 +280,19 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
         GLES20.glAttachShader(program, fs);
         GLES20.glLinkProgram(program);
 
-        int[] tex = new int[1];
-        GLES20.glGenTextures(1, tex, 0);
-        texId = tex[0];
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        int[] tex = new int[2];
+        GLES20.glGenTextures(2, tex, 0);
+        texCurId = tex[0];
+        texPrevId = tex[1];
+        for (int id : tex) {
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+        }
+        texAllocW = 0;
+        texAllocH = 0;
     }
 
     @Override
@@ -279,12 +311,27 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
             curW = frameW;
             curH = frameH;
             if (frameDirty) {
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId);
-                pixelBuf.position(0);
-                GLES20.glTexImage2D(
-                    GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA,
-                    curW, curH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixelBuf
-                );
+                // Swap current/previous textures for zero-copy previous-frame history!
+                int swap = texPrevId;
+                texPrevId = texCurId;
+                texCurId = swap;
+
+                IntBuffer src = pixelBufs[readIdx];
+                src.position(0);
+                if (curW != texAllocW || curH != texAllocH) {
+                    // Allocate both textures once on resolution change
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texPrevId);
+                    GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, curW, curH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, src);
+                    src.position(0);
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texCurId);
+                    GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, curW, curH, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, src);
+                    texAllocW = curW;
+                    texAllocH = curH;
+                } else {
+                    // Fast in-place GPU upload (no texture reallocation!)
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texCurId);
+                    GLES20.glTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, curW, curH, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, src);
+                }
                 frameDirty = false;
             }
         }
@@ -307,19 +354,29 @@ public final class GameGLView extends GLSurfaceView implements GLSurfaceView.Ren
         int aPos = GLES20.glGetAttribLocation(program, "aPos");
         int aUv  = GLES20.glGetAttribLocation(program, "aUv");
         int uTex = GLES20.glGetUniformLocation(program, "uTex");
+        int uPrevTex = GLES20.glGetUniformLocation(program, "uPrevTex");
         int uTexSize = GLES20.glGetUniformLocation(program, "uTexSize");
         int uShader = GLES20.glGetUniformLocation(program, "uShader");
+        int uSmooth = GLES20.glGetUniformLocation(program, "uSmoothMotion");
 
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texId);
         int filter = (shaderMode <= SHADER_DOTMATRIX || shaderMode == SHADER_LCD_GRID)
             ? GLES20.GL_NEAREST : GLES20.GL_LINEAR;
+
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texCurId);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, filter);
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, filter);
 
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texPrevId);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+
         GLES20.glUniform1i(uTex, 0);
+        GLES20.glUniform1i(uPrevTex, 1);
         GLES20.glUniform2f(uTexSize, (float) curW, (float) curH);
         GLES20.glUniform1i(uShader, shaderMode);
+        GLES20.glUniform1i(uSmooth, smoothMotion ? 1 : 0);
 
         quadBuf.position(0);
         GLES20.glEnableVertexAttribArray(aPos);
