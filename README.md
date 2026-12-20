@@ -105,6 +105,22 @@ flowchart LR
 
 ---
 
+## Atajos de Mando (Consolas de 1 Pantalla & Gamepads)
+
+Pensado para **Retroid Pocket, Odin 2, Anbernic RG556 / RG Cube / RG406V** o cualquier mando Bluetooth/USB (al pulsar un botón físico se ocultan automáticamente los controles táctiles):
+
+| Combinación | Acción en caliente |
+| :--- | :--- |
+| **`SELECT + START`** · **`L3 + R3`** · **`Atrás` / `Guía`** | Abrir / cerrar Menú Rápido (Partida, Gráficos, Audio, Trucos) |
+| **`SELECT + R1`** | Guardado rápido (Slot 1) |
+| **`SELECT + L1`** | Carga rápida (Slot 1) |
+| **`SELECT + X`** | Cambiar Shader HD al vuelo |
+| **`SELECT + B`** | Cambiar Perfil de Audio al vuelo |
+| **`SELECT + A`** | Cambiar Aspecto (`Widescreen` / `3:2` / `Llenar`) |
+| **`SELECT + Y`** · **`L2` / `R2`** | Alternar Fast-Forward (`1x` / `2x` / `3x`) |
+
+---
+
 ## Instalación rápida (BYOR)
 
 1. Descarga **`KHCoM-Recomp-BYOR-arm64.apk`** desde la sección de [**Releases**](https://github.com/laretrocueva/KHCoM-Recomp-Android-BYOR/releases/latest).

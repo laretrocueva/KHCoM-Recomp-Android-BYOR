@@ -1116,23 +1116,80 @@ public final class MainActivity extends Activity
         }
     }
 
+    private boolean l3Held = false;
+    private boolean r3Held = false;
+
+    private void toggleInGameMenu() {
+        if (menuOverlayView != null) {
+            closeInGameMenu();
+            paused = false;
+            hideSystemUI();
+        } else {
+            onMenuRequested();
+        }
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (!inGame) return super.onKeyDown(keyCode, event);
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
-            if (menuOverlayView != null) {
-                closeInGameMenu();
-                paused = false;
-                hideSystemUI();
-            } else {
-                onMenuRequested();
+            toggleInGameMenu();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) {
+            l3Held = true;
+            if (r3Held && event.getRepeatCount() == 0) { toggleInGameMenu(); return true; }
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) {
+            r3Held = true;
+            if (l3Held && event.getRepeatCount() == 0) { toggleInGameMenu(); return true; }
+        }
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
+            if (event.getRepeatCount() == 0) {
+                onFastForwardToggle();
+                Toast.makeText(this, "Velocidad: " + ffMultiplier + "x", Toast.LENGTH_SHORT).show();
             }
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_R2) {
-            onFastForwardToggle();
-            return true;
+
+        // Single-Screen Handheld Hotkey Combos (hold SELECT + button)
+        if ((padMask & NativeCore.KEY_SELECT) != 0 && event.getRepeatCount() == 0) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_BUTTON_START:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    toggleInGameMenu();
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_R1:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    saveStateSlot(1);
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_L1:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    loadStateSlot(1);
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_X:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    onDualCycleShader();
+                    Toast.makeText(this, "Shader: " + shaderName(shaderMode), Toast.LENGTH_SHORT).show();
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_B:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    onDualCycleAudio();
+                    Toast.makeText(this, "Melodías: " + audioName(audioMode), Toast.LENGTH_SHORT).show();
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_A:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    onDualCycleAspect();
+                    Toast.makeText(this, "Pantalla: " + aspectName(aspectMode), Toast.LENGTH_SHORT).show();
+                    return true;
+                case KeyEvent.KEYCODE_BUTTON_Y:
+                    padMask &= ~NativeCore.KEY_SELECT;
+                    onFastForwardToggle();
+                    Toast.makeText(this, "Velocidad: " + ffMultiplier + "x", Toast.LENGTH_SHORT).show();
+                    return true;
+            }
         }
+
         int bit = mapKeyCode(keyCode);
         if (bit != 0) {
             padMask |= bit;
@@ -1144,6 +1201,8 @@ public final class MainActivity extends Activity
 
     @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL) l3Held = false;
+        if (keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) r3Held = false;
         if (!inGame) return super.onKeyUp(keyCode, event);
         int bit = mapKeyCode(keyCode);
         if (bit != 0) {
