@@ -1,0 +1,7 @@
+[package]
+name = "khcom-pc-test"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+khcom-runtime = { path = "../khcom-runtime" }

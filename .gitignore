@@ -1,0 +1,20 @@
+# Build outputs & toolchains
+target/
+android/build/
+dist/
+.cargo/config.toml
+
+# ROMs, saves, keystores, and ROM-derived AOT output (BYOR clean)
+rom/
+*.gba
+*.zip
+*.sav
+*.kst
+*.apk
+*.keystore
+
+# Temporary PC test captures
+frame_*.ppm
+frame_*.png
+rgdds_*.png
+khcom_remaster_sample.wav

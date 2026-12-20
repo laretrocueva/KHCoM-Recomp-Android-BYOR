@@ -1,0 +1,11 @@
+[package]
+name = "khcom-android-jni"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "khcom_recomp"
+crate-type = ["cdylib"]
+
+[dependencies]
+khcom-runtime = { path = "../khcom-runtime" }
