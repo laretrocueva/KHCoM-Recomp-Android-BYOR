@@ -1,69 +1,145 @@
-# Kingdom Hearts: Chain of Memories — HD Recomp for Android (BYOR)
+<div align="center">
 
-Recompilador estático ARM7TDMI → Rust nativo (`arm64-v8a`) + runtime GBA remasterizado + frontend moderno Android **BYOR (Bring Your Own ROM)** con soporte nativo de **doble pantalla** para **Anbernic RG DDS** y **AYN Thor**.
+<img src="docs/assets/icon.png" alt="KH:CoM HD Recomp Emblem" width="136" height="136" />
 
-> **Nota legal (BYOR):** Este repositorio **no incluye ninguna ROM ni BIOS** con derechos de autor. Debes aportar tu propia copia legal de *Kingdom Hearts: Chain of Memories* (`.gba`, EUR `B8CP` / USA `B8CE` / JPN `B8CJ`) mediante el selector integrado en la app.
+# Kingdom Hearts: Chain of Memories — HD Recomp (Android BYOR)
 
----
+**Recompilador estático ARM7TDMI → Rust nativo (`arm64-v8a`) · Remaster HD 2D/2.5D · Audio Sinfónico 48 kHz · Soporte Nativo Dual-Screen**
 
-## Características principales
+[![Release](https://img.shields.io/github/v/release/laretrocueva/KHCoM-Recomp-Android-BYOR?style=for-the-badge&color=F2C96B&labelColor=0D152B)](https://github.com/laretrocueva/KHCoM-Recomp-Android-BYOR/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-arm64--v8a%20(API%2024%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=0D152B)](#instalación-rápida-byor)
+[![Rust](https://img.shields.io/badge/Core-Rust%20Native-DEA584?style=for-the-badge&logo=rust&logoColor=white&labelColor=0D152B)](#arquitectura)
+[![OpenGL ES](https://img.shields.io/badge/Shaders-OpenGL%20ES%202.0%20(7x)-63D2FF?style=for-the-badge&logo=opengl&logoColor=white&labelColor=0D152B)](#shaders-y-gráficos-hd)
+[![Dual Screen](https://img.shields.io/badge/Dual--Screen-RG%20DDS%20%7C%20AYN%20Thor-B388FF?style=for-the-badge&labelColor=0D152B)](#soporte-nativo-dual-screen)
+[![License](https://img.shields.io/badge/License-MIT-9EB0D6?style=for-the-badge&labelColor=0D152B)](LICENSE)
 
-### Recompilación Estática + Runtime GBA (Rust)
-- **`khcom-recomp`**: analiza tu ROM `.gba`, descubre funciones ARM/Thumb y genera código Rust nativo AOT (`crates/khcom-runtime/src/generated.rs`).
-- **`khcom-runtime`**: CPU ARM7TDMI híbrida (AOT nativo + fallback completo para código dinámico en IWRAM/EWRAM), temporización exacta a **280,896 ciclos/frame** (`cycle_debt` sin deriva en FIFOs DirectSound), DMA 0–3, Timers 0–3, BIOS HLE completa, guardado `SRAM_F_V103` y Save States binarios.
+[**Descargar APK (BYOR)**](https://github.com/laretrocueva/KHCoM-Recomp-Android-BYOR/releases/latest) · [**Arquitectura**](#arquitectura) · [**Dual-Screen**](#soporte-nativo-dual-screen) · [**Compilar desde código**](#compilar-desde-el-código-fuente)
 
-### Gráficos HD & 7 Shaders OpenGL ES 2.0 en caliente
-- **Widescreen Adaptativo sin franjas**: se ajusta automáticamente al ratio de tu pantalla (`266×160` en 5:3 **Anbernic RG DDS**, `284×160` en 16:9 **AYN Thor**) en mapas de scroll (512 px), manteniendo menús y FMVs limpios sin barras negras.
-- **Remaster de Color HD (LUT 32K)**: `KH Vibrant HD`, `GBA SP Clásico`, `Original`.
-- **7 Shaders GLSL cambiables en vivo**:
-  1. `FHD 2D-HD (2.5D+Bloom)` — reconstrucción vectorial de bordes + mapa de normales Sobel 2.5D + bloom dorado KH + tone-mapping fílmico.
-  2. `FHD 2D Vector (Nítido)` — bordes HD + *Contrast-Adaptive Sharpening*.
-  3. `Dot-Matrix GBA Color` — matriz de puntos redondeados con subpíxeles R/G/B estilo GBA SP AGS-101.
-  4. `Sharp Pixel HD`
-  5. `LCD 3x Retro`
-  6. `CRT Scanlines`
-  7. `Suave Bilineal`
-
-### Audio Remasterizado a 48 kHz nativos
-- Hilo dedicado `URGENT_AUDIO` con ring-buffer y pre-roll de 45 ms (`0` underruns) + de-clicker DirectSound.
-- **4 perfiles musicales en caliente**:
-  - `Sinfónico Melódico (KH HD)` (excitador armónico en piano/violines + EQ Yoko Shimomura + reverb de sala de conciertos + estéreo Mid-Side).
-  - `Piano & Cuerdas (Íntimo)`
-  - `Estudio Claro`
-  - `GBA Original`
-
-### Soporte Nativo Dual-Screen (Anbernic RG DDS & AYN Thor)
-- Detecta automáticamente la pantalla inferior (`DisplayManager` + `Presentation`), dejando la **pantalla superior 100% limpia** y mostrando en la **pantalla inferior táctil** (sin pausar el juego):
-  - **MAPA**: rastreador interactivo 5×5 de los 13 pisos de Castillo del Olvido + guía de Naipes de Mapa.
-  - **NAIPES**: referencia rápida de combinaciones de *Naipes Truco (Sleights)* en combate.
-  - **AJUSTES**: Save/Load States (3 slots), Fast-Forward (`1x/2x/3x`), Shaders, Color, Aspecto, Melodías y BYOR.
-  - **TRUCOS**: switches en caliente (HP Infinito, Puntos Moogle 99,999, CP Máximo, EXP Boost + inyector Raw/CodeBreaker).
-
-### Doblaje en Español (`es-ES`)
-- Pack offline integrado de voces de combate y frases icónicas (*Sora, Donald, Goofy, Riku, Axel, Naminé, Marluxia*) + extractor de diálogos ISO-8859-1 en vivo compatible con **Sherpa-ONNX `es_ES`** / Android Neural TTS.
+</div>
 
 ---
 
-## Cómo compilar el APK BYOR
+## Descripción
+
+**KH:CoM HD Recomp (BYOR)** es un proyecto *Bring Your Own ROM* en **Rust + Android (OpenGL ES 2.0)** que combina un **recompilador estático ARM7TDMI → Rust nativo** con un runtime GBA de precisión exacta de ciclo (`280,896` ciclos/frame), diseñado para ofrecer una experiencia moderna y remasterizada de *Kingdom Hearts: Chain of Memories* en móviles Android y consolas portátiles de doble pantalla como **Anbernic RG DDS** y **AYN Thor**.
+
+> **Aviso Legal (BYOR):** Este repositorio **no contiene ni distribuye ninguna ROM, BIOS ni material con derechos de autor**. La aplicación incluye un selector nativo para cargar tu propia copia legal en formato `.gba` (Europa `B8CP`, USA `B8CE` o Japón `B8CJ`).
+
+---
+
+## Comparativa: GBA Original vs. HD Recomp
+
+| Característica | GBA Hardware Original | KH:CoM HD Recomp (Android) |
+| :--- | :--- | :--- |
+| **Resolución / Aspecto** | `240×160` (3:2 fijo) | **Widescreen Adaptativo sin franjas** (`266×160` en 5:3 · `284×160` en 16:9) |
+| **Pipeline Gráfico** | Píxeles raw sin filtros | **7 Shaders GLSL en vivo** (`FHD 2D-HD 2.5D+Bloom`, `FHD 2D Vector`, `Dot-Matrix GBA Color`, `CRT`, `LCD 3x`...) + **3 LUTs de color** |
+| **Audio** | 15.7 kHz 8-bit con siseo | **48 kHz nativo** · hilo `URGENT_AUDIO` (0 underruns) · **4 perfiles melódicos** con excitador armónico y reverb sinfónica |
+| **Doble Pantalla** | No soportado | **Nativo (`DisplayManager` + `Presentation`)** para Anbernic RG DDS y AYN Thor |
+| **Voces en Español** | Solo texto en historia | **Pack `es-ES` offline** de combate + **extractor de diálogos ISO-8859-1** compatible con Sherpa-ONNX / Neural TTS |
+| **Calidad de Vida** | Guardado único en sala | **3 Save States con fecha**, Fast-Forward `1x/2x/3x`, **Trucos en caliente** + inyector CodeBreaker/Raw, mando Bluetooth/USB |
+
+---
+
+## Soporte Nativo Dual-Screen
+
+Probado directamente en hardware real (**Anbernic RG DDS** `1200×720` + `960×720` táctil) y diseñado también para **AYN Thor** (`1920×1080` AMOLED + `3.92"` táctil):
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="52%">
+      <img src="docs/assets/gameplay_top.png" alt="Pantalla Superior Anbernic RG DDS" width="100%" /><br/>
+      <sub><b>Pantalla Superior (100% limpia)</b> — Sin botones ni HUD intrusivo, con shaders HD en vivo</sub>
+    </td>
+    <td align="center" width="48%">
+      <img src="docs/assets/dual_screen_bottom.png" alt="Pantalla Inferior Táctil Dual-Screen" width="100%" /><br/>
+      <sub><b>Pantalla Inferior Táctil (sin pausar)</b> — Mapa interactivo, Naipes Truco, Ajustes y Trucos en caliente</sub>
+    </td>
+  </tr>
+</table>
+</div>
+
+- **Pestaña `MAPA`:** Cuadrícula táctil 5×5 para marcar salas visitadas (`✓`), Guardado (`S`), Moogle (`M`) y Jefe (`★`) en los 13 pisos de Castillo del Olvido + guía de Naipes de Mapa.
+- **Pestaña `NAIPES`:** Referencia en combate de *Sleights* (*Hoja Veloz*, *Ars Arcanum*, *Lethal Frame*, *Ragnarok*, *Megafulgor*, *Tornado*, *Cura++*...).
+- **Pestaña `AJUSTES`:** Save/Load States a 1 toque, Shaders, Color Remaster, Aspecto, Melodías, Fast-Forward, prueba de voces `es-ES` y BYOR.
+- **Pestaña `TRUCOS`:** Switches en caliente (HP Infinito, Puntos Moogle 99,999, CP Máximo, EXP Boost) + inyector de códigos Raw/CodeBreaker (`820xxxxx yyyy`).
+
+---
+
+## Shaders y Gráficos HD
+
+| Shader | Descripción |
+| :--- | :--- |
+| **`FHD 2D-HD (2.5D+Bloom)`** | Reconstrucción vectorial de bordes + mapa de normales Sobel 2.5D con iluminación direccional y brillo dorado + bloom KH + tone-mapping fílmico |
+| **`FHD 2D Vector (Nítido)`** | Remaster 2D Full-HD limpio con suavizado de diagonales y *Contrast-Adaptive Sharpening* (CAS) |
+| **`Dot-Matrix GBA Color`** | Matriz de puntos redondeados con tríada de subpíxeles RGB verticales estilo **GBA SP AGS-101** |
+| **`Sharp Pixel HD`** | Escalado sub-píxel nítido sin shimmering |
+| **`LCD 3x Retro`** | Rejilla LCD clásica de Game Boy Advance |
+| **`CRT Scanlines`** | Líneas de escaneo con ligera curvatura y viñeteado |
+| **`Suave Bilineal`** | Filtrado bilineal clásico |
+
+---
+
+## Remasterización de Audio (48 kHz)
+
+- **Sincronización exacta:** Temporizador con `cycle_debt` (`280,896` ciclos/frame = `264 × 1,064` ciclos exactos para el mezclador de `B8CP`), eliminando al 100% la deriva de los FIFOs DirectSound.
+- **Motor Android sin cortes:** Hilo dedicado `Process.THREAD_PRIORITY_URGENT_AUDIO`, buffer de 24 KB + ring-buffer de 32 KB con pre-roll de 45 ms (`0` underruns verificados en `AudioFlinger`).
+- **4 Perfiles Musicales:** `Sinfónico Melódico (KH HD)` · `Piano & Cuerdas (Íntimo)` · `Estudio Claro` · `GBA Original`.
+
+---
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    ROM["Tu ROM (.gba)\nBYOR"] --> RECOMP["khcom-recomp\n(Static ARM/Thumb AOT)"]
+    RECOMP --> GEN["generated.rs\n(Funciones nativas Rust)"]
+    GEN --> RT["khcom-runtime\n(ARM7TDMI + PPU + APU 48kHz\n+ DMA/Timers + Cheats + Voice)"]
+    ROM --> RT
+    RT --> JNI["khcom-android-jni\n(libkhcom_recomp.so arm64-v8a)"]
+    JNI --> GL["GameGLView\n(OpenGL ES 2.0 · 7 Shaders)"]
+    JNI --> AUD["AudioEngine\n(48 kHz URGENT_AUDIO)"]
+    JNI --> VOX["SpanishVoiceEngine\n(Offline PCM + Sherpa-ONNX TTS)"]
+    JNI --> DUAL["DualScreenPresentation\n(RG DDS / AYN Thor Bottom Screen)"]
+```
+
+---
+
+## Instalación rápida (BYOR)
+
+1. Descarga **`KHCoM-Recomp-BYOR-arm64.apk`** desde la sección de [**Releases**](https://github.com/laretrocueva/KHCoM-Recomp-Android-BYOR/releases/latest).
+2. Instálalo en tu móvil Android, **Anbernic RG DDS** o **AYN Thor**.
+3. Pulsa **`CARGAR ROM (.gba)`** en la pantalla de inicio moderna y selecciona tu copia legal de *Kingdom Hearts: Chain of Memories*.
+4. *(Opcional — 100% diálogos hablados en español)* Instala un motor TTS `es_ES` offline como [Sherpa-ONNX `vits-piper-es_ES-davefx-medium`](https://k2-fsa.github.io/sherpa/onnx/tts/apk-engine.html) o *Servicios de voz de Google*.
+
+---
+
+## Compilar desde el código fuente
 
 ### Requisitos
 - **Rust** (`rustup target add aarch64-linux-android`)
-- **Android SDK** (API 34 + `build-tools;34.0.0`) + **Android NDK** (`26.1.10909125`)
+- **Android SDK** (API 34 + `build-tools;34.0.0`) y **Android NDK** (`26.1.10909125`)
 - **JDK 17**
 
 ### Pasos
-1. Configura tu linker NDK en `.cargo/config.toml`:
-   ```toml
-   [target.aarch64-linux-android]
-   linker = "<ANDROID_NDK>/toolchains/llvm/prebuilt/<host>/bin/clang"
-   rustflags = ["-C", "link-arg=--target=aarch64-linux-android24"]
-   ```
-2. *(Opcional)* Si quieres levantar funciones AOT de tu propia ROM antes de compilar:
-   ```bash
-   cargo run --release -p khcom-recomp -- ruta/a/tu_rom.gba
-   ```
-3. Compila el APK **BYOR** firmado para `arm64-v8a`:
-   ```powershell
-   .\android\build-apk.ps1 -Byor
-   ```
-   El APK resultante se generará en `dist/KHCoM-Recomp-BYOR-arm64.apk`.
+```powershell
+# 1. Configura tu linker NDK en .cargo/config.toml:
+# [target.aarch64-linux-android]
+# linker = "<ANDROID_NDK>/toolchains/llvm/prebuilt/<host>/bin/clang"
+# rustflags = ["-C", "link-arg=--target=aarch64-linux-android24"]
+
+# 2. (Opcional) Levanta funciones AOT estáticas desde tu propia ROM:
+cargo run --release -p khcom-recomp -- ruta/a/tu_rom.gba
+
+# 3. Compila y firma el APK BYOR (arm64-v8a):
+.\android\build-apk.ps1 -Byor
+```
+
+El APK firmado se genera en `dist/KHCoM-Recomp-BYOR-arm64.apk`.
+
+---
+
+## Licencia
+
+Distribuido bajo licencia **MIT**. Consulta [LICENSE](LICENSE) para más información.  
+*Kingdom Hearts* es marca registrada de Square Enix / Disney. Este es un proyecto independiente de ingeniería inversa y preservación sin afiliación oficial.
